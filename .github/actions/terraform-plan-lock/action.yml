@@ -1,0 +1,75 @@
+name: Terraform plan lock
+description: >-
+  Repo-wide "one Terraform-changing PR plans at a time" lock, stored as a
+  single S3 object (`<state-key>.planlock`) next to the Terraform state.
+  `acquire` claims it with an S3 conditional write (If-None-Match), `check`
+  reads it without claiming, and `release` deletes it with an If-Match on the
+  ETag it just read, so a release can never delete a lock that changed hands
+  in between. Separate from Terraform's own `.tflock`.
+
+inputs:
+  op:
+    description: One of `acquire`, `check` or `release`.
+    required: true
+  state-bucket:
+    description: S3 bucket holding the Terraform state object.
+    required: true
+  aws-region:
+    description: AWS region of the state bucket.
+    required: true
+  state-key:
+    description: Key of the state object within the bucket (the lock object is this key plus `.planlock`).
+    required: false
+    default: terraform.tfstate
+  pr-number:
+    description: >-
+      Pull request number. Required for `acquire` and `check`. For `release`
+      it names the holder allowed to release; it may be empty only with
+      `force`.
+    required: false
+    default: ""
+  actor:
+    description: GitHub login recorded in the lock, shown to blocked PRs. Used by `acquire`.
+    required: false
+    default: ""
+  force:
+    description: >-
+      `true` makes `release` delete the lock whoever holds it. Any other value
+      releases only when `pr-number` is the holder.
+    required: false
+    default: "false"
+
+outputs:
+  status:
+    description: >-
+      `acquire`: `acquired` (newly taken) | `self` (this PR already held it) |
+      `other` (another PR holds it). `check`: `free` | `self` | `other`.
+      `release`: `released` | `free` (nothing was held) | `other` (held by
+      another PR, left in place).
+    value: ${{ steps.lock.outputs.status }}
+  holder:
+    description: PR number holding the lock after the operation; empty when free or released.
+    value: ${{ steps.lock.outputs.holder }}
+  holder-actor:
+    description: Login recorded for the holder; empty when free or released.
+    value: ${{ steps.lock.outputs.holder-actor }}
+
+runs:
+  using: composite
+  steps:
+    - name: Plan lock
+      id: lock
+      shell: bash
+      # env, not inline ${{ }}: every input is caller-supplied, and Actions
+      # would splice it into the generated script before the shell sees the
+      # quotes. The script validates each value it uses.
+      env:
+        OP: ${{ inputs.op }}
+        STATE_BUCKET: ${{ inputs.state-bucket }}
+        STATE_KEY: ${{ inputs.state-key }}
+        AWS_REGION: ${{ inputs.aws-region }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        ACTOR: ${{ inputs.actor }}
+        FORCE: ${{ inputs.force }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: bash "${ACTION_PATH}/plan-lock.sh"

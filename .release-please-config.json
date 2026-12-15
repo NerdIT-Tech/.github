@@ -78,6 +78,9 @@
     ".github/actions/terraform-plan": {
       "component": "terraform-plan"
     },
+    ".github/actions/terraform-plan-lock": {
+      "component": "terraform-plan-lock"
+    },
     ".github/actions/terraform-release-lock": {
       "component": "terraform-release-lock"
     },
