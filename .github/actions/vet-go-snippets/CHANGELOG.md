@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/NerdIT-Tech/.github/compare/vet-go-snippets/v0.1.0...vet-go-snippets/v0.1.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **actions:** reference semantic-pull-request by pinned name ([#168](https://github.com/NerdIT-Tech/.github/issues/168)) ([683ca1a](https://github.com/NerdIT-Tech/.github/commit/683ca1af1672fac8e2941602be4ebcedaf9a944b))
+
 ## 0.1.0 (2026-09-11)
 
 
