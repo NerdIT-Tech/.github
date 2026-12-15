@@ -78,8 +78,14 @@
     ".github/actions/terraform-plan": {
       "component": "terraform-plan"
     },
-    ".github/actions/terraform-plan-lock": {
-      "component": "terraform-plan-lock"
+    ".github/actions/terraform-plan-lock-acquire": {
+      "component": "terraform-plan-lock-acquire"
+    },
+    ".github/actions/terraform-plan-lock-check": {
+      "component": "terraform-plan-lock-check"
+    },
+    ".github/actions/terraform-plan-lock-release": {
+      "component": "terraform-plan-lock-release"
     },
     ".github/actions/terraform-release-lock": {
       "component": "terraform-release-lock"

@@ -1,0 +1,54 @@
+name: Terraform plan lock (acquire)
+description: >-
+  Take the repo-wide Terraform plan lock for a pull request: one S3 object
+  (`<state-key>.planlock`) next to the state, written with an S3 conditional
+  write (If-None-Match) so two PRs racing for it cannot both win. Reports
+  `acquired`, `self` (this PR already held it) or `other` (another PR holds
+  it, left untouched).
+
+inputs:
+  pr-number:
+    description: Pull request number taking the lock.
+    required: true
+  actor:
+    description: GitHub login recorded in the lock and shown to blocked PRs.
+    required: true
+  state-bucket:
+    description: S3 bucket holding the Terraform state object.
+    required: true
+  aws-region:
+    description: AWS region of the state bucket.
+    required: true
+  state-key:
+    description: Key of the state object within the bucket (the lock object is this key plus `.planlock`).
+    required: false
+    default: terraform.tfstate
+
+outputs:
+  status:
+    description: "`acquired` (newly taken), `self` (this PR already held it) or `other` (another PR holds it)."
+    value: ${{ steps.lock.outputs.status }}
+  holder:
+    description: PR number holding the lock after the operation; empty when free or released.
+    value: ${{ steps.lock.outputs.holder }}
+  holder-actor:
+    description: Login recorded for the holder; empty when free or released.
+    value: ${{ steps.lock.outputs.holder-actor }}
+
+runs:
+  using: composite
+  steps:
+    - name: Plan lock (acquire)
+      id: lock
+      shell: bash
+      # env, not inline ${{ }}: every input is caller-supplied, and Actions
+      # would splice it into the generated script before the shell sees the
+      # quotes. The script validates each value it uses.
+      env:
+        STATE_BUCKET: ${{ inputs.state-bucket }}
+        STATE_KEY: ${{ inputs.state-key }}
+        AWS_REGION: ${{ inputs.aws-region }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        ACTOR: ${{ inputs.actor }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: bash "${ACTION_PATH}/plan-lock.sh"
