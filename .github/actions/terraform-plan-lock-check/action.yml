@@ -1,0 +1,49 @@
+name: Terraform plan lock (check)
+description: >-
+  Read the repo-wide Terraform plan lock without taking it. Reports `free`,
+  `self` (this PR holds it) or `other` (another PR holds it). A missing lock
+  object is `free`; any other read failure, AccessDenied included, fails the
+  step and is never treated as free.
+
+inputs:
+  pr-number:
+    description: Pull request number to compare against the holder.
+    required: true
+  state-bucket:
+    description: S3 bucket holding the Terraform state object.
+    required: true
+  aws-region:
+    description: AWS region of the state bucket.
+    required: true
+  state-key:
+    description: Key of the state object within the bucket (the lock object is this key plus `.planlock`).
+    required: false
+    default: terraform.tfstate
+
+outputs:
+  status:
+    description: "`free`, `self` (this PR holds it) or `other` (another PR holds it)."
+    value: ${{ steps.lock.outputs.status }}
+  holder:
+    description: PR number holding the lock after the operation; empty when free or released.
+    value: ${{ steps.lock.outputs.holder }}
+  holder-actor:
+    description: Login recorded for the holder; empty when free or released.
+    value: ${{ steps.lock.outputs.holder-actor }}
+
+runs:
+  using: composite
+  steps:
+    - name: Plan lock (check)
+      id: lock
+      shell: bash
+      # env, not inline ${{ }}: every input is caller-supplied, and Actions
+      # would splice it into the generated script before the shell sees the
+      # quotes. The script validates each value it uses.
+      env:
+        STATE_BUCKET: ${{ inputs.state-bucket }}
+        STATE_KEY: ${{ inputs.state-key }}
+        AWS_REGION: ${{ inputs.aws-region }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: bash "${ACTION_PATH}/plan-lock.sh"
