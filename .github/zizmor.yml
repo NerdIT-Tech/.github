@@ -13,6 +13,12 @@ rules:
       # needs 1.30.1 (see reusable-zizmor.yml).
       deny:
         - NerdIT-Tech/*
+    # The single exemption: reusable-semantic-pr-title.yml names its composite
+    # action in full, hash-pinned, because cross-repo callers hit
+    # `startup_failure` while the step used `$/` (2026-12-06 onward). The test
+    # suite mirrors this in conftest.SELF_QUALIFIED_EXEMPT_FILE.
+    ignore:
+      - reusable-semantic-pr-title.yml
   unpinned-uses:
     config:
       policies:

@@ -18,6 +18,7 @@ import pytest
 from conftest import (
     REPO_ROOT,
     classify_reference,
+    is_exempt_self_reference,
     composite_actions,
     declared_permissions,
     iter_uses,
@@ -60,6 +61,8 @@ def test_the_scan_actually_found_something():
 class TestEveryReference:
     def test_is_a_known_form(self, where, key, value):
         kind = classify_reference(value)
+        if is_exempt_self_reference(where, value):
+            pytest.skip("documented self-qualified exemption (conftest)")
         assert kind in {"dollar-slash", "hash-pinned", "docker"}, (
             f"{where}: {key}: {value!r} is {kind}; expected '$/' or a 40-hex SHA"
         )
@@ -86,6 +89,8 @@ class TestEveryReference:
         )
 
     def test_no_fully_qualified_self_references(self, where, key, value):
+        if is_exempt_self_reference(where, value):
+            pytest.skip("documented self-qualified exemption (conftest)")
         assert classify_reference(value) != "self-qualified", (
             f"{where}: {key}: {value!r} -- this repo is NerdIT-Tech/.github; "
             "reference it with '$/' so the ref cannot drift from the running commit"

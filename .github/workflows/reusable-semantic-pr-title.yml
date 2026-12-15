@@ -62,15 +62,13 @@ jobs:
       # statuses: write is intentionally absent. The action only writes a commit
       # status when its `wip` input is set, and this workflow does not set it.
     steps:
-      # Reference the composite action with the self-repository `$/` prefix.
-      # A reusable workflow's ./-relative `uses:` resolves against the CALLER's
-      # checkout, not this repo, so `./.github/actions/
-      # semantic-pull-request` breaks in every consumer (e.g. the failed 'Lint
-      # PR title' check in devcontainer-features). `$/` targets this repo at
-      # the running commit and ignores the caller's checkout, so it works from
-      # inside a reusable workflow. The action itself only calls remote
-      # actions, so no actions/checkout is required.
-      - uses: $/.github/actions/semantic-pull-request
+      # Reference the composite action by its fully-qualified, hash-pinned
+      # name, the form .github/actions/README.md documents for callers outside
+      # this repo, rather than the self-repository `$/` prefix. Callers in
+      # other repositories started failing at startup on 2026-12-06; this
+      # step was the one `$/` reference they resolve. Bump the hash with the
+      # action's release.
+      - uses: NerdIT-Tech/.github/.github/actions/semantic-pull-request@3d72b28099cb73db7facd122cf130b46e108d9ce  # semantic-pull-request/v1.0.2
         with:
           types: ${{ inputs.types }}
           requireScope: ${{ inputs.requireScope }}
