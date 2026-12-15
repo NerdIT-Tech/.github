@@ -116,6 +116,23 @@ def classify_reference(ref: str) -> str:
 REPO_OWNER = "NerdIT-Tech"
 REPO_NAME = ".github"
 
+# The one place a fully-qualified self-reference is allowed. Cross-repo callers
+# of reusable-semantic-pr-title.yml ended in `startup_failure` from 2026-12-06
+# while its step used `$/`, so that step is hash-pinned by name instead. Keep
+# this to the named file and a 40-hex SHA: anything wider reopens the desync
+# that `$/` exists to prevent. Mirrored in .github/zizmor.yml.
+SELF_QUALIFIED_EXEMPT_FILE = "reusable-semantic-pr-title.yml"
+_EXEMPT_REF = re.compile(
+    rf"^{REPO_OWNER}/{REPO_NAME}/\.github/actions/semantic-pull-request@[0-9a-f]{{40}}$"
+)
+
+
+def is_exempt_self_reference(location: str, ref: str) -> bool:
+    """True for the single documented, hash-pinned self-qualified reference."""
+    return SELF_QUALIFIED_EXEMPT_FILE in location and bool(
+        _EXEMPT_REF.match(ref.strip().strip("'\""))
+    )
+
 
 def normalise_permissions(value) -> set[str]:
     """Expand a `permissions:` value into a set of scope names.

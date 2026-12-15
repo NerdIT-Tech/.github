@@ -15,6 +15,7 @@ from conftest import (
     declared_permissions,
     iter_uses,
     load_yaml,
+    is_exempt_self_reference,
     relative,
     reusable_workflows,
     trigger_block,
@@ -141,6 +142,8 @@ class TestReusableWorkflow:
         for _, key, value in iter_uses(self.doc):
             kind = classify_reference(value)
             where = f"{self.rel}: {key}: {value}"
+            if is_exempt_self_reference(self.rel, value):
+                continue
             assert kind != "workspace-relative", (
                 f"{where} -- './' resolves against the caller's checkout (#36); "
                 "use '$/' instead"
