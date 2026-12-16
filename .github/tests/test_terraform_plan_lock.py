@@ -132,7 +132,13 @@ def seed(env, pr, actor="alice"):
 def test_acquire_takes_a_free_lock(env):
     proc, out = run(env, "acquire", pr_number=7, actor="alice")
     assert proc.returncode == 0, proc.stderr
-    assert out == {"status": "acquired", "holder": "7", "holder-actor": "alice"}
+    assert out == {
+        "status": "acquired",
+        "holder": "7",
+        "holder-actor": "alice",
+        "acquired": "true",
+        "message": "",
+    }
     assert json.loads(lock_file(env).read_text())["pr"] == 7
 
 
@@ -140,13 +146,20 @@ def test_acquire_again_by_holder_is_self(env):
     seed(env, 7)
     _, out = run(env, "acquire", pr_number=7, actor="alice")
     assert out["status"] == "self"
+    assert out["acquired"] == "true" and out["message"] == ""
 
 
 def test_acquire_by_another_pr_reports_the_holder_and_changes_nothing(env):
     seed(env, 7, "alice")
     before = lock_file(env).read_text()
     _, out = run(env, "acquire", pr_number=8, actor="bob")
-    assert out == {"status": "other", "holder": "7", "holder-actor": "alice"}
+    assert out["status"] == "other"
+    assert out["holder"] == "7" and out["holder-actor"] == "alice"
+    assert out["acquired"] == "false"
+    assert out["message"] == (
+        "`/plan` refused: locked by #7 (@alice). Once #7 is applied, update this"
+        " branch and comment `/plan`. If #7 is abandoned, comment `/unlock`."
+    )
     assert lock_file(env).read_text() == before
 
 
@@ -155,7 +168,9 @@ def test_acquire_that_loses_the_write_race_reports_the_winner(env):
     env["FAKE_RACE_BODY"] = json.dumps({"pr": 9, "actor": "carol"})
     proc, out = run(env, "acquire", pr_number=8, actor="bob")
     assert proc.returncode == 0, proc.stderr
-    assert out == {"status": "other", "holder": "9", "holder-actor": "carol"}
+    assert out["status"] == "other"
+    assert out["holder"] == "9" and out["holder-actor"] == "carol"
+    assert out["acquired"] == "false" and "#9 (@carol)" in out["message"]
 
 
 @pytest.mark.parametrize(
@@ -169,11 +184,66 @@ def test_check_never_writes(env, seeded, expected):
     assert lock_file(env).exists() == bool(seeded)
 
 
+def test_check_by_holder_may_plan_with_no_message(env):
+    seed(env, 7)
+    _, out = run(env, "check", pr_number=7)
+    assert out["may-plan"] == "true" and out["message"] == ""
+
+
+def test_check_when_free_says_to_comment_plan(env):
+    _, out = run(env, "check", pr_number=7)
+    assert out["may-plan"] == "false"
+    assert out["message"] == (
+        "**No plan yet.** Comment `/plan` to take the plan lock and plan this PR."
+    )
+
+
+def test_check_by_another_pr_names_the_holder(env):
+    seed(env, 9, "carol")
+    _, out = run(env, "check", pr_number=7)
+    assert out["may-plan"] == "false"
+    assert out["message"] == (
+        "**No plan: locked by #9** (@carol). Only one Terraform-changing PR plans"
+        " at a time. Once #9 is applied, update this branch and comment `/plan`."
+        " If #9 is abandoned, comment `/unlock`."
+    )
+
+
+@pytest.mark.parametrize("actor", ["evil\nmay-plan=true", "a b", ""])
+def test_messages_omit_an_actor_that_is_not_a_login(env, actor):
+    """A dropped actor leaves no stray "(@)" in the message."""
+    seed(env, 9, actor)
+    _, out = run(env, "check", pr_number=7)
+    assert out["holder-actor"] == ""
+    assert out["may-plan"] == "false"
+    assert out["message"].startswith("**No plan: locked by #9**. Only one")
+    _, out = run(env, "acquire", pr_number=7, actor="bob")
+    assert out["holder-actor"] == "" and out["acquired"] == "false"
+    assert out["message"].startswith("`/plan` refused: locked by #9. Once")
+
+
+def test_release_adds_no_decision_outputs(env):
+    seed(env, 7)
+    _, out = run(env, "release", pr_number=7)
+    assert set(out) == {"status", "holder", "holder-actor"}
+
+
+@pytest.mark.parametrize("op", OPS)
+@pytest.mark.parametrize("actor", ["evil\nstatus=free", "a b", ""])
+def test_a_recorded_actor_that_is_not_a_login_is_dropped(env, op, actor):
+    """The actor comes back from an S3 object any plan job can write. A
+    newline in it must not forge an output line."""
+    seed(env, 9, actor)
+    _, out = run(env, op, pr_number=7, actor="bob")
+    assert out["holder-actor"] == ""
+    assert out["status"] == "other" and out["holder"] == "9"
+
+
 def test_access_denied_is_an_error_never_free(env):
     env["FAKE_MODE"] = "denied"
     proc, out = run(env, "check", pr_number=7)
     assert proc.returncode != 0
-    assert "status" not in out
+    assert "status" not in out and "may-plan" not in out
     assert "AccessDenied" in proc.stderr
 
 

@@ -68,6 +68,9 @@ read_lock() {
     HOLDER="$(jq -r '.pr // empty' "${body}" 2>/dev/null || true)"
     HOLDER_ACTOR="$(jq -r '.actor // empty' "${body}" 2>/dev/null || true)"
     [[ "${HOLDER}" =~ ^[0-9]+$ ]] || fail "lock object s3://${STATE_BUCKET}/${LOCK_KEY} is unreadable; delete it by hand"
+    # The recorded actor reaches $GITHUB_OUTPUT and PR comments. Drop anything
+    # that isn't a GitHub login: a newline in it could forge an output line.
+    [[ "${HOLDER_ACTOR}" =~ ^[A-Za-z0-9][A-Za-z0-9-]*(\[bot\])?$ ]] || HOLDER_ACTOR=""
     return 0
   fi
   case "${ERR_CODE}" in

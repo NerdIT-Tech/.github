@@ -12,6 +12,11 @@ released and pinned on its own.
 
 There is no TTL: the lock is released by the holder's apply, by closing the holder PR, or by a forced release. To free a wedged lock by hand, delete the `.planlock` object.
 
+The action doesn't decide *when* to release. That depends on events only the
+caller sees, such as whether an apply succeeded or a PR merged. The two inputs
+cover every release rule: the holder's own release passes `pr-number`, and an
+override such as a `/unlock` command passes `force: true`.
+
 A missing lock object is `free`. Any other read failure, `AccessDenied`
 included, fails the step: it is never treated as "free", or a missing
 permission would let every PR plan.
@@ -62,3 +67,5 @@ runners have both.
 
 Inputs are validated before they reach S3 or any PR comment: `pr-number` must
 be digits and `actor` a GitHub login.
+The actor read back from the lock object is checked the same way. If it
+isn't a GitHub login, `holder-actor` is empty.
