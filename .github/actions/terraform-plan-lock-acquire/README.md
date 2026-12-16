@@ -63,3 +63,5 @@ runners have both.
 
 Inputs are validated before they reach S3 or any PR comment: `pr-number` must
 be digits and `actor` a GitHub login.
+The actor read back from the lock object is checked the same way. If it
+isn't a GitHub login, `holder-actor` is empty.

@@ -169,6 +169,17 @@ def test_check_never_writes(env, seeded, expected):
     assert lock_file(env).exists() == bool(seeded)
 
 
+@pytest.mark.parametrize("op", OPS)
+@pytest.mark.parametrize("actor", ["evil\nstatus=free", "a b", ""])
+def test_a_recorded_actor_that_is_not_a_login_is_dropped(env, op, actor):
+    """The actor comes back from an S3 object any plan job can write. A
+    newline in it must not forge an output line."""
+    seed(env, 9, actor)
+    _, out = run(env, op, pr_number=7, actor="bob")
+    assert out["holder-actor"] == ""
+    assert out["status"] == "other" and out["holder"] == "9"
+
+
 def test_access_denied_is_an_error_never_free(env):
     env["FAKE_MODE"] = "denied"
     proc, out = run(env, "check", pr_number=7)
