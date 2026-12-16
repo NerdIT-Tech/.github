@@ -4,7 +4,8 @@ description: >-
   (`<state-key>.planlock`) next to the state, written with an S3 conditional
   write (If-None-Match) so two PRs racing for it cannot both win. Reports
   `acquired`, `self` (this PR already held it) or `other` (another PR holds
-  it, left untouched).
+  it, left untouched), plus an `acquired` decision and a ready-made refusal
+  `message`.
 
 inputs:
   pr-number:
@@ -34,6 +35,12 @@ outputs:
   holder-actor:
     description: Login recorded for the holder; empty when free or released.
     value: ${{ steps.lock.outputs.holder-actor }}
+  acquired:
+    description: "`true` when this PR holds the lock after the call (`acquired` or `self`), `false` when another PR holds it. Branch on this, not on `status`."
+    value: ${{ steps.lock.outputs.acquired }}
+  message:
+    description: When `acquired` is `false`, a one-line Markdown reply to the `/plan` comment that names the holder and says what to do next. Empty when `acquired` is `true`.
+    value: ${{ steps.lock.outputs.message }}
 
 runs:
   using: composite

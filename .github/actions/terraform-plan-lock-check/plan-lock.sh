@@ -2,7 +2,8 @@
 # Reads the plan lock without taking it (terraform-plan-lock-check/action.yml).
 # Input arrives via the environment (STATE_BUCKET, STATE_KEY, AWS_REGION,
 # PR_NUMBER, ACTOR, FORCE); results go to $GITHUB_OUTPUT (status, holder,
-# holder-actor). See the README for the lock object and its semantics.
+# holder-actor, may-plan, message). See the README for the lock object and its
+# semantics.
 set -euo pipefail
 
 # --- shared helpers: keep byte-identical across terraform-plan-lock-{acquire,check,release}; a test enforces it ---
@@ -88,6 +89,25 @@ report_existing() { # emit self|other for the lock just read
 }
 # --- end shared helpers ---
 
+# The decision a plan job acts on: may-plan, and the PR comment that explains
+# a "false". The wording follows the /plan and /unlock protocol in the README.
+decide() { # may-plan message
+  {
+    echo "may-plan=$1"
+    echo "message=$2"
+  } >> "${OUTPUT}"
+}
+
 [ -n "${PR_NUMBER}" ] || fail "pr-number is required for check"
 read_lock
-if [ "${EXISTS}" = 0 ]; then emit free; else report_existing; fi
+if [ "${EXISTS}" = 0 ]; then
+  emit free
+  decide false "**No plan yet.** Comment \`/plan\` to take the plan lock and plan this PR."
+  exit 0
+fi
+report_existing
+if [ "${HOLDER}" = "${PR_NUMBER}" ]; then
+  decide true ""
+else
+  decide false "**No plan: locked by #${HOLDER}**${HOLDER_ACTOR:+ (@${HOLDER_ACTOR})}. Only one Terraform-changing PR plans at a time. Once #${HOLDER} is applied, update this branch and comment \`/plan\`. If #${HOLDER} is abandoned, comment \`/unlock\`."
+fi

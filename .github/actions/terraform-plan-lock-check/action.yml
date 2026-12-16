@@ -3,7 +3,8 @@ description: >-
   Read the repo-wide Terraform plan lock without taking it. Reports `free`,
   `self` (this PR holds it) or `other` (another PR holds it). A missing lock
   object is `free`; any other read failure, AccessDenied included, fails the
-  step and is never treated as free.
+  step and is never treated as free. Also returns the decision a plan job
+  acts on: `may-plan`, and a ready-made `message` for the PR when it can't.
 
 inputs:
   pr-number:
@@ -30,6 +31,12 @@ outputs:
   holder-actor:
     description: Login recorded for the holder; empty when free or released.
     value: ${{ steps.lock.outputs.holder-actor }}
+  may-plan:
+    description: "`true` when this PR holds the lock and may plan, otherwise `false`. Branch on this, not on `status`."
+    value: ${{ steps.lock.outputs.may-plan }}
+  message:
+    description: When `may-plan` is `false`, a one-line Markdown PR comment that says why and how to get a plan (`/plan`, or `/unlock` for an abandoned holder). Empty when `may-plan` is `true`.
+    value: ${{ steps.lock.outputs.message }}
 
 runs:
   using: composite

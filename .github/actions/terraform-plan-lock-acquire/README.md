@@ -1,6 +1,6 @@
 # terraform-plan-lock-acquire
 
-Take the repo-wide Terraform plan lock for a pull request: one S3 object (`<state-key>.planlock`) next to the state, written with an S3 conditional write (If-None-Match) so two PRs racing for it cannot both win. Reports `acquired`, `self` (this PR already held it) or `other` (another PR holds it, left untouched).
+Take the repo-wide Terraform plan lock for a pull request: one S3 object (`<state-key>.planlock`) next to the state, written with an S3 conditional write (If-None-Match) so two PRs racing for it cannot both win. Reports `acquired`, `self` (this PR already held it) or `other` (another PR holds it, left untouched), plus an `acquired` decision and a ready-made refusal `message`.
 
 Part of the plan lock: a repo-wide "one Terraform-changing PR plans at a time"
 claim stored as one S3 object, `<state-key>.planlock`, next to the Terraform
@@ -11,6 +11,13 @@ state and separate from Terraform's own `.tflock`. The other operations are
 released and pinned on its own.
 
 The lock holds `{"pr": 7, "actor": "alice", "acquired_at": "..."}`. A PR that loses a race for it re-reads the lock and reports the winner as `other`.
+
+Branch on the `acquired` output, not on `status`: `true` means this PR holds
+the lock now, whether it just took it or already held it. When `acquired` is
+`false`, reply to the `/plan` comment with `message`. It names the holder and
+its actor, and says to comment `/plan` once the holder is applied, or
+`/unlock` if the holder is abandoned. Read `status` only to tell a new lock
+(`acquired`) from one this PR already held (`self`).
 
 A missing lock object is `free`. Any other read failure, `AccessDenied`
 included, fails the step: it is never treated as "free", or a missing
@@ -32,6 +39,13 @@ steps:
       actor: ${{ github.actor }}
       state-bucket: my-terraform-state
       aws-region: us-east-1
+
+  - if: steps.lock.outputs.acquired == 'false'
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MESSAGE: ${{ steps.lock.outputs.message }}
+      PR: ${{ github.event.pull_request.number }}
+    run: gh pr comment "${PR}" --body "${MESSAGE}"
 ```
 
 AWS credentials must already be configured in the job. The role needs
@@ -60,8 +74,10 @@ runners have both.
 | `status` | `acquired` (newly taken), `self` (this PR already held it) or `other` (another PR holds it). |
 | `holder` | PR number holding the lock after the operation; empty when free or released. |
 | `holder-actor` | Login recorded for the holder; empty when free or released. |
+| `acquired` | `true` when this PR holds the lock after the call (`acquired` or `self`), `false` when another PR holds it. Branch on this, not on `status`. |
+| `message` | When `acquired` is `false`, a one-line Markdown reply to the `/plan` comment that names the holder and says what to do next. Empty when `acquired` is `true`. |
 
 Inputs are validated before they reach S3 or any PR comment: `pr-number` must
 be digits and `actor` a GitHub login.
 The actor read back from the lock object is checked the same way. If it
-isn't a GitHub login, `holder-actor` is empty.
+isn't a GitHub login, `holder-actor` is empty and any `message` omits it.
