@@ -35,21 +35,6 @@ jobs:
           config-file: .release-please-config.json
           manifest-file: .release-please-manifest.json
 
-      # release-please's config only supports a single PR label, so the
-      # `no-issue-required` title-lint exemption label is applied here instead.
-      # Runs idempotently on every push.
-      - name: Add no-issue-required label to release PRs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mapfile -t PR_NUMS < <(gh search prs --repo "$GITHUB_REPOSITORY" \
-              --label 'autorelease: pending' --state open \
-              --json number --jq '.[].number')
-          for num in "${PR_NUMS[@]}"; do
-            gh api "repos/${GITHUB_REPOSITORY}/issues/${num}/labels" \
-              -f labels[]=no-issue-required >/dev/null
-          done
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         if: ${{ steps.release.outputs.paths_released != '[]' }}
         with:
