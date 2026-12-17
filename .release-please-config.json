@@ -9,6 +9,7 @@
   "tag-separator": "/",
   "pull-request-title-pattern": "chore(release): release ${component} ${version}",
   "label": "autorelease: pending",
+  "extra-label": "no-issue-required",
   "changelog-sections": [
     {
       "type": "feat",
