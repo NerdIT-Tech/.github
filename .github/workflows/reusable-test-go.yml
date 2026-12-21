@@ -108,14 +108,14 @@ jobs:
           working-directory: ${{ inputs.working-directory }}
       - name: Post Sticky Comment
         if: failure()
-        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88  # v3.0.5
+        uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c  # v4.0.0
         with:
           header: test-failure-summary
           message: "One or more tests failed on ${{ inputs.os }} with Go ${{ inputs.go-version }}. See the [Actions tab](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) for details."
 
       - name: Delete Test Failure Comment
         if: success()
-        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88  # v3.0.5
+        uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c  # v4.0.0
         with:
           header: test-failure-summary
           delete: true
