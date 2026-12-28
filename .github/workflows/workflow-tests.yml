@@ -12,6 +12,10 @@ on:
       - ".github/tests/**"
       - ".github/zizmor.yml"
       - ".github/actionlint.yaml"
+      # Release PRs change only changelogs and the manifest. Their new major tag
+      # doesn't exist until release-please.yml runs after the merge. Keep this
+      # last: a later pattern that matches a changelog includes it again.
+      - "!**/CHANGELOG.md"
   push:
     branches:
       - main
@@ -19,6 +23,8 @@ on:
       - ".github/workflows/**"
       - ".github/actions/**"
       - ".github/tests/**"
+      # Same exclusion as pull_request: covers the merge of a release PR.
+      - "!**/CHANGELOG.md"
   workflow_dispatch:
 
 permissions: {}
