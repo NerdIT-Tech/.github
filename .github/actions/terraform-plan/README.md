@@ -1,6 +1,6 @@
 # terraform-plan
 
-Runs `terraform plan -no-color -input=false -out=<file>` and posts the plan
+Runs `tofu plan -no-color -input=false -out=<file>` and posts the plan
 output as a sticky comment on the PR.
 
 ## Getting started
@@ -12,18 +12,18 @@ permissions:
 steps:
   - uses: actions/checkout@v7
 
-  - uses: NerdIT-Tech/.github/.github/actions/terraform-init-s3@terraform-init-s3/v1
+  - uses: NerdIT-Tech/.github/.github/actions/terraform-init-s3@terraform-init-s3/v2
     with:
-      terraform-version: "1.9.0"
+      tofu-version: "1.13.13"
       role-to-assume: arn:aws:iam::123456789012:role/terraform-ci
       aws-region: us-east-1
       state-bucket: my-terraform-state
 
-  - uses: NerdIT-Tech/.github/.github/actions/terraform-plan@terraform-plan/v1
+  - uses: NerdIT-Tech/.github/.github/actions/terraform-plan@terraform-plan/v2
     timeout-minutes: 15
 ```
 
-This action assumes Terraform is already installed and initialized against
+This action assumes OpenTofu is already installed and initialized against
 the root it's planning -- run
 [terraform-init](../terraform-init/README.md) or
 [terraform-init-s3](../terraform-init-s3/README.md) first.
@@ -44,14 +44,14 @@ step's own outcome/conclusion, which `continue-on-error` always reports as
 | -------------------- | -------- | -------- | ----------- |
 | `out-file`           | No       | `tfplan` | Path to write the plan file to. |
 | `no-comment`         | No       | `false`  | Don't post the plan output as a PR comment. |
-| `continue-on-error`  | No       | `false`  | Don't fail this step (or the job) if `terraform plan` fails -- check the `outcome` output instead. |
-| `args`               | No       | `""`     | Additional arguments to pass to `terraform plan`. |
+| `continue-on-error`  | No       | `false`  | Don't fail this step (or the job) if `tofu plan` fails -- check the `outcome` output instead. |
+| `args`               | No       | `""`     | Additional arguments to pass to `tofu plan`. |
 | `working-directory`  | No       | `.`      | Terraform root to plan. |
 
 ## Outputs
 
 | Name       | Description |
 | ---------- | ----------- |
-| `outcome`  | `"success"` or `"failure"` of the underlying `terraform plan` run, regardless of `continue-on-error`. |
-| `stdout`   | Captured stdout of `terraform plan` (via setup-terraform's wrapper script). |
+| `outcome`  | `"success"` or `"failure"` of the underlying `tofu plan` run, regardless of `continue-on-error`. |
+| `stdout`   | Captured stdout of `tofu plan` (via setup-opentofu's wrapper script). |
 | `out-file` | Path the plan file was written to. |

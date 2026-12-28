@@ -18,7 +18,7 @@ updates:
           - "actions/setup-*"
       terraform:
         patterns:
-          - "hashicorp/*"
+          - "opentofu/*"
           - "terraform-linters/*"
           - "aquasecurity/trivy-action"
     commit-message:

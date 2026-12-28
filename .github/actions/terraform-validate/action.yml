@@ -1,17 +1,17 @@
 name: Terraform validate
 description: >-
-  Runs `terraform validate` against the current working directory. On
+  Runs `tofu validate` against the current working directory. On
   failure, also posts each diagnostic as a GitHub annotation
   (::error/::warning file=,line=,col=::) so it shows up inline on the PR's
   Files changed tab, the same way actionlint and yaml-lint do. Precondition:
-  some prior step in this job must have already run `terraform init` (e.g.
+  some prior step in this job must have already run `tofu init` (e.g.
   the terraform-init-no-backend action) -- validate reads the `.terraform/`
   directory that init populates and doesn't create it itself. Requires the
   calling job to have already run actions/checkout.
 
 inputs:
-  terraform-version:
-    description: Terraform version to install (hashicorp/setup-terraform).
+  tofu-version:
+    description: OpenTofu version to install (opentofu/setup-opentofu).
     required: true
   working-directory:
     description: Terraform root to validate.
@@ -21,15 +21,28 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4.0.1
-      with:
-        terraform_version: ${{ inputs.terraform-version }}
+    # GitHub only warns when a required input is missing, and setup-opentofu
+    # installs the newest release for an empty version. Fail instead, so a
+    # caller that still passes v1's terraform-version finds out.
+    - name: Require an OpenTofu version
+      shell: bash
+      env:
+        TOFU_VERSION: ${{ inputs.tofu-version }}
+      run: |
+        if [ -z "$TOFU_VERSION" ]; then
+          echo "::error::Set the tofu-version input. It replaces terraform-version from v1."
+          exit 1
+        fi
 
-    - name: terraform validate
+    - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4  # v2.0.2
+      with:
+        tofu_version: ${{ inputs.tofu-version }}
+
+    - name: tofu validate
       id: validate
       shell: bash
       working-directory: ${{ inputs.working-directory }}
-      run: terraform validate -no-color -json > validate-result.json
+      run: tofu validate -no-color -json > validate-result.json
 
     - name: Annotate validation diagnostics
       if: failure()
@@ -43,8 +56,8 @@ runs:
           (if .severity == "warning" then "warning" else "error" end) as $level |
           ((.summary // "") + (if (.detail // "") != "" then ": " + .detail else "" end) | esc) as $msg |
           if (.range.filename // "") != "" then
-            "::" + $level + " file=" + (.range.filename|escprop) + ",line=" + (.range.start.line|tostring) + ",col=" + (.range.start.column|tostring) + ",title=terraform validate::" + $msg
+            "::" + $level + " file=" + (.range.filename|escprop) + ",line=" + (.range.start.line|tostring) + ",col=" + (.range.start.column|tostring) + ",title=tofu validate::" + $msg
           else
-            "::" + $level + " title=terraform validate::" + $msg
+            "::" + $level + " title=tofu validate::" + $msg
           end
         ' validate-result.json

@@ -4,7 +4,7 @@ Convenience wrapper for the common case across every repo here: state lives
 in the S3 native-locking backend, reached by assuming an AWS role over OIDC.
 Composes `aws-actions/configure-aws-credentials` (assumes the role) and the
 [terraform-init](../terraform-init/README.md) action (builds the
-`-backend-config=` flags and runs `terraform init`) so callers don't have to
+`-backend-config=` flags and runs `tofu init`) so callers don't have to
 wire both by hand.
 
 Use `terraform-init` directly instead of this for the no-backend /
@@ -20,9 +20,9 @@ permissions:
 steps:
   - uses: actions/checkout@v7
 
-  - uses: NerdIT-Tech/.github/.github/actions/terraform-init-s3@terraform-init-s3/v1
+  - uses: NerdIT-Tech/.github/.github/actions/terraform-init-s3@terraform-init-s3/v2
     with:
-      terraform-version: "1.9.0"
+      tofu-version: "1.13.13"
       role-to-assume: arn:aws:iam::123456789012:role/terraform-ci
       aws-region: us-east-1
       state-bucket: my-terraform-state
@@ -38,7 +38,7 @@ the same ref of this repo.
 
 | Name                 | Required | Default              | Description |
 | --------------------- | -------- | -------------------- | ----------- |
-| `terraform-version`   | Yes      | --                    | Terraform version to install (`hashicorp/setup-terraform`). |
+| `tofu-version`        | Yes      | --                    | OpenTofu version to install (`opentofu/setup-opentofu`). |
 | `role-to-assume`      | Yes      | --                    | ARN of the AWS role to assume over OIDC. |
 | `aws-region`          | Yes      | --                    | AWS region for both the STS assume-role call and the S3 backend. |
 | `state-bucket`        | Yes      | --                    | S3 bucket holding the Terraform state object. |

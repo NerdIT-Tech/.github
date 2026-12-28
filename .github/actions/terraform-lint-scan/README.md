@@ -26,9 +26,9 @@ same way `yaml-lint` and `actionlint` do in this repo.
 steps:
   - uses: actions/checkout@v7
 
-  - uses: NerdIT-Tech/.github/.github/actions/terraform-lint-scan@terraform-lint-scan/v1
+  - uses: NerdIT-Tech/.github/.github/actions/terraform-lint-scan@terraform-lint-scan/v2
     with:
-      terraform-version: "1.9.0"
+      tofu-version: "1.13.13"
 ```
 
 `actions/checkout` must run before this action -- like any local action, it
@@ -41,7 +41,7 @@ ref of this repo.
 
 | Name                 | Required | Default        | Description |
 | --------------------- | -------- | -------------- | ----------- |
-| `terraform-version`   | Yes      | --              | Terraform version to install (`hashicorp/setup-terraform`). |
+| `tofu-version`        | Yes      | --              | OpenTofu version to install (`opentofu/setup-opentofu`). |
 | `tflint-version`      | No       | `latest`        | tflint version to install, or `"latest"`. |
 | `trivy-severity`      | No       | `CRITICAL,HIGH` | Comma-separated severities that fail the Trivy scan. |
 | `trivy-version`       | No       | `v0.72.0`       | `aquasecurity/trivy-action` version. |
