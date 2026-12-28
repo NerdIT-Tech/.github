@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   lint-yaml:
-    uses: $/.github/workflows/reusable-yaml-lint.yml
+    uses: NerdIT-Tech/actions/.github/workflows/reusable-yaml-lint.yml@3f03524648604104670741210e36a003e6c37eac
     permissions:
       contents: read  # the reusable's only need: checkout the YAML it lints
     with:

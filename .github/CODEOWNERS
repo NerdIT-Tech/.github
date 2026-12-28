@@ -1,5 +1,4 @@
-# Workflow and action changes ship to every consuming repo at once.
+# Default community files here apply to every repository without its own copy.
 *                                    @michaeldcanady
 /.github/workflows/                  @michaeldcanady
-/.github/actions/                    @michaeldcanady
 /.github/dependabot.yml              @michaeldcanady

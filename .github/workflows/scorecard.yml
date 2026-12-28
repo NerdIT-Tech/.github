@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - ".github/workflows/**"
-      - ".github/actions/**"
       - ".github/dependabot.yml"
   schedule:
     - cron: "47 4 * * 1"
@@ -17,7 +16,7 @@ concurrency:
 
 jobs:
   scorecard:
-    uses: $/.github/workflows/reusable-scorecard.yml
+    uses: NerdIT-Tech/actions/.github/workflows/reusable-scorecard.yml@3f03524648604104670741210e36a003e6c37eac
     permissions:
       contents: read  # checkout
       security-events: write  # SARIF upload to code scanning
