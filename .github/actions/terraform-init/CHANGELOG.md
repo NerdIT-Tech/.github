@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/NerdIT-Tech/.github/compare/terraform-init/v1.0.1...terraform-init/v2.0.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* **terraform:** The terraform-version input is now tofu-version, and terraform-plan needs tofu on the PATH.
+
+### Features
+
+* **terraform:** run OpenTofu in the terraform actions ([#185](https://github.com/NerdIT-Tech/.github/issues/185)) ([2105c34](https://github.com/NerdIT-Tech/.github/commit/2105c347f9bd89320ec5eca41287bd2614b2af0d))
+
 ## [1.0.1](https://github.com/NerdIT-Tech/.github/compare/terraform-init/v1.0.0...terraform-init/v1.0.1) (2026-09-30)
 
 
