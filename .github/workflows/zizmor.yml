@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - ".github/workflows/**"
-      - ".github/actions/**"
       - ".github/dependabot.yml"
   schedule:
     - cron: "17 4 * * 1"
@@ -17,7 +16,7 @@ concurrency:
 
 jobs:
   zizmor:
-    uses: $/.github/workflows/reusable-zizmor.yml
+    uses: NerdIT-Tech/actions/.github/workflows/reusable-zizmor.yml@3f03524648604104670741210e36a003e6c37eac
     permissions:
       contents: read  # checkout
       # Required by the callee's zizmor-sarif job; without these the call
