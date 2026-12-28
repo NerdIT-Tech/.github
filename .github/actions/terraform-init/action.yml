@@ -1,25 +1,25 @@
 name: Terraform init
 description: >-
-  Installs Terraform and runs `terraform init`. Purely a Terraform-CLI
+  Installs OpenTofu and runs `tofu init`. Purely an OpenTofu-CLI
   wrapper -- no AWS awareness. Callers that need the S3 backend must
   configure credentials themselves first (see the aws-credentials action)
   and pass the -backend-config= flags through `args`; no-backend: true
-  runs `terraform init -backend=false` instead, for the local-validation
+  runs `tofu init -backend=false` instead, for the local-validation
   case that needs no backend or credentials at all. Requires the calling
   job to have already run actions/checkout -- like any local action, this
   one has to be resolvable on disk before it can run, so it can't check
   out the repo itself as its first step.
 
 inputs:
-  terraform-version:
-    description: Terraform version to install (hashicorp/setup-terraform).
+  tofu-version:
+    description: OpenTofu version to install (opentofu/setup-opentofu).
     required: true
   no-backend:
-    description: Run `terraform init -backend=false` instead of using args for backend config.
+    description: Run `tofu init -backend=false` instead of using args for backend config.
     required: false
     default: "false"
   args:
-    description: Additional arguments to pass to `terraform init` (e.g. -backend-config= flags).
+    description: Additional arguments to pass to `tofu init` (e.g. -backend-config= flags).
     required: false
     default: ""
   working-directory:
@@ -30,11 +30,24 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4.0.1
-      with:
-        terraform_version: ${{ inputs.terraform-version }}
+    # GitHub only warns when a required input is missing, and setup-opentofu
+    # installs the newest release for an empty version. Fail instead, so a
+    # caller that still passes v1's terraform-version finds out.
+    - name: Require an OpenTofu version
+      shell: bash
+      env:
+        TOFU_VERSION: ${{ inputs.tofu-version }}
+      run: |
+        if [ -z "$TOFU_VERSION" ]; then
+          echo "::error::Set the tofu-version input. It replaces terraform-version from v1."
+          exit 1
+        fi
 
-    - name: terraform init
+    - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4  # v2.0.2
+      with:
+        tofu_version: ${{ inputs.tofu-version }}
+
+    - name: tofu init
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       # Inputs come in via env, not spliced into the script: Actions expands
@@ -52,4 +65,4 @@ runs:
           read -r -a extra_args <<< "$EXTRA_ARGS"
           args+=("${extra_args[@]}")
         fi
-        terraform init "${args[@]}"
+        tofu init "${args[@]}"

@@ -1,6 +1,6 @@
 # terraform-init
 
-Installs Terraform and runs `terraform init`. Purely a Terraform-CLI wrapper
+Installs OpenTofu and runs `tofu init`. Purely an OpenTofu-CLI wrapper
 -- no AWS awareness. Callers that need the S3 backend must configure
 credentials themselves first and pass `-backend-config=` flags through
 `args` (see [terraform-init-s3](../terraform-init-s3/README.md) for the S3
@@ -13,9 +13,9 @@ needs no backend or credentials at all.
 steps:
   - uses: actions/checkout@v7
 
-  - uses: NerdIT-Tech/.github/.github/actions/terraform-init@terraform-init/v1
+  - uses: NerdIT-Tech/.github/.github/actions/terraform-init@terraform-init/v2
     with:
-      terraform-version: "1.9.0"
+      tofu-version: "1.13.13"
       no-backend: "true"
 ```
 
@@ -27,9 +27,9 @@ repo itself as its first step.
 
 | Name                | Required | Default | Description |
 | ------------------- | -------- | ------- | ----------- |
-| `terraform-version` | Yes      | --      | Terraform version to install (`hashicorp/setup-terraform`). |
-| `no-backend`        | No       | `false` | Run `terraform init -backend=false` instead of using `args` for backend config. |
-| `args`              | No       | `""`    | Additional arguments to pass to `terraform init` (e.g. `-backend-config=` flags). |
+| `tofu-version`      | Yes      | --      | OpenTofu version to install (`opentofu/setup-opentofu`). |
+| `no-backend`        | No       | `false` | Run `tofu init -backend=false` instead of using `args` for backend config. |
+| `args`              | No       | `""`    | Additional arguments to pass to `tofu init` (e.g. `-backend-config=` flags). |
 | `working-directory` | No       | `.`     | Terraform root to initialize. |
 
 ## Outputs

@@ -20,7 +20,7 @@ NerdIT-Tech repos, e.g. [`reusable-semantic-pr-title.yml`](reusable-semantic-pr-
         go-version: "1.22"
   ```
 
-  Most components are still on `0.x`, so their floating tag is `v0` — `reusable-build-go`, for instance, is released as `reusable-build-go/v0` alongside `reusable-build-go/v0.1.1`. Only components that have reached `1.x` float on `v1`, e.g. `terraform-plan.yml@terraform-plan/v1`. Check `git tag --list '<component>/v*'` before pinning, and note that release-please does not create a floating tag for a component until its first release.
+  Most components are still on `0.x`, so their floating tag is `v0` — `reusable-build-go`, for instance, is released as `reusable-build-go/v0` alongside `reusable-build-go/v0.1.1`. Components that have reached `1.x` or later float on their major version, e.g. `terraform-plan@terraform-plan/v2`. Check `git tag --list '<component>/v*'` before pinning, and note that release-please does not create a floating tag for a component until its first release.
 - **Permissions**: set `permissions: {}` at the workflow level, then grant the
   specific permissions each job needs. GitHub downgrades a caller's token at
   every step of a call chain, so a reusable workflow can't grant itself

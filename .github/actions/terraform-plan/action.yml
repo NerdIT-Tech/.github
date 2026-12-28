@@ -1,8 +1,8 @@
 name: Terraform plan
 description: >-
-  Runs `terraform plan -no-color -input=false -out=<file>`. Requires the
+  Runs `tofu plan -no-color -input=false -out=<file>`. Requires the
   calling job to have already run actions/checkout and either terraform-init
-  or terraform-init-s3 (this action assumes Terraform is installed and
+  or terraform-init-s3 (this action assumes OpenTofu is installed and
   already initialized against the root it's planning). Set continue-on-error:
   true to let a failed plan continue past this step instead of failing the
   job immediately -- useful when a caller wants to post the failed plan
@@ -11,7 +11,7 @@ description: >-
   the inner failure before it reaches the outer step, so the outer step
   always reports "success" regardless of whether the plan actually failed.
   Check the `outcome` output instead -- it reflects the real pass/fail of
-  `terraform plan`, unaffected by continue-on-error. To bound a hung plan,
+  `tofu plan`, unaffected by continue-on-error. To bound a hung plan,
   set `timeout-minutes:` on the calling `uses:` step itself -- composite
   action steps don't support that key, so it can't be an input here.
 
@@ -29,12 +29,12 @@ inputs:
     default: "false"
   continue-on-error:
     description: >-
-      Don't fail this step (or the job) if `terraform plan` fails -- check
+      Don't fail this step (or the job) if `tofu plan` fails -- check
       the `outcome` output instead.
     required: false
     default: "false"
   args:
-    description: Additional arguments to pass to `terraform plan`.
+    description: Additional arguments to pass to `tofu plan`.
     required: false
     default: ""
   working-directory:
@@ -45,12 +45,12 @@ inputs:
 outputs:
   outcome:
     description: >-
-      "success" or "failure" of the underlying `terraform plan` run,
+      "success" or "failure" of the underlying `tofu plan` run,
       regardless of continue-on-error -- read this, not the step's own
       outcome/conclusion, when continue-on-error is true.
     value: ${{ steps.plan.outcome }}
   stdout:
-    description: Captured stdout of `terraform plan` (via setup-terraform's wrapper script).
+    description: Captured stdout of `tofu plan` (via setup-opentofu's wrapper script).
     value: ${{ steps.plan.outputs.stdout }}
   out-file:
     description: Path to write the plan file to.
@@ -76,7 +76,7 @@ runs:
           read -r -a extra_args <<< "$EXTRA_ARGS"
           args+=("${extra_args[@]}")
         fi
-        terraform plan "${args[@]}"
+        tofu plan "${args[@]}"
 
     - name: Comment plan on PR
       uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88  # v3.0.5

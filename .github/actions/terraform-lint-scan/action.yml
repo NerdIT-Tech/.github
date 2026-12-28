@@ -17,8 +17,8 @@ description: >-
   itself as its first step.
 
 inputs:
-  terraform-version:
-    description: Terraform version to install (hashicorp/setup-terraform).
+  tofu-version:
+    description: OpenTofu version to install (opentofu/setup-opentofu).
     required: true
   tflint-version:
     description: tflint version to install, or "latest".
@@ -46,18 +46,18 @@ runs:
     # see #36.
     - uses: $/.github/actions/terraform-fmt
       with:
-        terraform-version: ${{ inputs.terraform-version }}
+        tofu-version: ${{ inputs.tofu-version }}
         working-directory: ${{ inputs.working-directory }}
 
     - uses: $/.github/actions/terraform-init
       with:
-        terraform-version: ${{ inputs.terraform-version }}
+        tofu-version: ${{ inputs.tofu-version }}
         no-backend: "true"
         working-directory: ${{ inputs.working-directory }}
 
     - uses: $/.github/actions/terraform-validate
       with:
-        terraform-version: ${{ inputs.terraform-version }}
+        tofu-version: ${{ inputs.tofu-version }}
         working-directory: ${{ inputs.working-directory }}
 
     - uses: $/.github/actions/tflint

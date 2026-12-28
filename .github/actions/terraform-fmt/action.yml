@@ -1,7 +1,7 @@
 name: Terraform fmt check
 description: >-
   Fails if any .tf file isn't canonically formatted. Standalone and
-  order-independent -- unlike validate, fmt doesn't need `terraform init`
+  order-independent -- unlike validate, fmt doesn't need `tofu init`
   first. When check is true and the check fails, also posts a GitHub
   annotation (::error file=,line=,title=::) at each unformatted hunk so the
   issue shows up inline on the PR's Files changed tab, the same way
@@ -9,8 +9,8 @@ description: >-
   actions/checkout.
 
 inputs:
-  terraform-version:
-    description: Terraform version to install (hashicorp/setup-terraform).
+  tofu-version:
+    description: OpenTofu version to install (opentofu/setup-opentofu).
     required: true
   check:
     description: Fail instead of writing changes back to disk (-check).
@@ -32,11 +32,24 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4.0.1
-      with:
-        terraform_version: ${{ inputs.terraform-version }}
+    # GitHub only warns when a required input is missing, and setup-opentofu
+    # installs the newest release for an empty version. Fail instead, so a
+    # caller that still passes v1's terraform-version finds out.
+    - name: Require an OpenTofu version
+      shell: bash
+      env:
+        TOFU_VERSION: ${{ inputs.tofu-version }}
+      run: |
+        if [ -z "$TOFU_VERSION" ]; then
+          echo "::error::Set the tofu-version input. It replaces terraform-version from v1."
+          exit 1
+        fi
 
-    - name: terraform fmt
+    - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4  # v2.0.2
+      with:
+        tofu_version: ${{ inputs.tofu-version }}
+
+    - name: tofu fmt
       id: fmt
       shell: bash
       working-directory: ${{ inputs.working-directory }}
@@ -53,7 +66,7 @@ runs:
         if [ "$FMT_CHECK" = "true" ]; then args+=(-check); fi
         if [ "$FMT_RECURSIVE" = "true" ]; then args+=(-recursive); fi
         if [ "$FMT_DIFF" = "true" ]; then args+=(-diff); fi
-        terraform fmt "${args[@]}"
+        tofu fmt "${args[@]}"
 
     - name: Annotate unformatted files
       if: failure() && inputs.check == 'true'
@@ -79,11 +92,11 @@ runs:
             "--- "*|"+++ "*) ;;
             "@@"*)
               if [[ "$diffline" =~ \+([0-9]+) ]]; then
-                echo "::error file=${prefix}${file},line=${BASH_REMATCH[1]},title=terraform fmt::This file is not formatted correctly. Run \`terraform fmt\` to fix."
+                echo "::error file=${prefix}${file},line=${BASH_REMATCH[1]},title=tofu fmt::This file is not formatted correctly. Run \`tofu fmt\` to fix."
               fi
               ;;
             " "*|"-"*|"+"*) ;;
             "") ;;
             *) file="$diffline" ;;
           esac
-        done < <(terraform fmt -check "${args[@]}" -diff -no-color)
+        done < <(tofu fmt -check "${args[@]}" -diff -no-color)

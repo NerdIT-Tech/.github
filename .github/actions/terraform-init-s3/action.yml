@@ -4,15 +4,15 @@ description: >-
   lives in the S3 native-locking backend, reached by assuming an AWS role
   over OIDC. Composes aws-actions/configure-aws-credentials (assumes the
   role) and the terraform-init action (builds the -backend-config= flags
-  and runs `terraform init`) so callers don't have to wire both by hand.
+  and runs `tofu init`) so callers don't have to wire both by hand.
   Use terraform-init directly instead of this for the no-backend / local-
   validation case, or if a project ever needs a non-S3 backend. Requires
   the calling job to have already run actions/checkout, since terraform-
   init needs the Terraform root present on disk.
 
 inputs:
-  terraform-version:
-    description: Terraform version to install (hashicorp/setup-terraform).
+  tofu-version:
+    description: OpenTofu version to install (opentofu/setup-opentofu).
     required: true
   role-to-assume:
     description: ARN of the AWS role to assume over OIDC.
@@ -47,7 +47,7 @@ runs:
 
     - uses: $/.github/actions/terraform-init
       with:
-        terraform-version: ${{ inputs.terraform-version }}
+        tofu-version: ${{ inputs.tofu-version }}
         working-directory: ${{ inputs.working-directory }}
         args: >-
           -backend-config=bucket=${{ inputs.state-bucket }}
