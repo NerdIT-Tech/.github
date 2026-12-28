@@ -69,6 +69,28 @@ NerdIT-Tech repos, e.g. [`reusable-semantic-pr-title.yml`](reusable-semantic-pr-
   and fails if a workflow requests a scope the table omits, or if the table
   names a workflow that no longer needs a grant. Regenerate a row from the
   job's own `permissions:` rather than hand-editing.
+- **Concurrency**: reusable workflows don't declare `concurrency:`, at workflow
+  or job level. Whether a new run cancels an older one is the caller's decision,
+  and a group set in here is one the caller can't see or turn off. To cancel
+  superseded pull request runs without cancelling runs on `main`, set it in the
+  calling workflow:
+
+  ```yaml
+  on:
+    pull_request:
+    push:
+      branches: [main]
+
+  concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: true
+  ```
+
+  Runs for the same pull request share a group, so a new push cancels the older
+  run. Every other run gets a group of its own through `github.run_id`. Don't
+  use `github.ref` there, even with `cancel-in-progress: false`: by default, a
+  newly queued run still replaces one already pending in the same group, so a
+  `main` commit could go unchecked.
 
 See [`../actions/README.md`](../actions/README.md) for composite (reusable) actions.
 
@@ -77,8 +99,9 @@ See [`../actions/README.md`](../actions/README.md) for composite (reusable) acti
 `.github/tests/` holds the contract tests for every reusable workflow and
 composite action in this repo. They parse the YAML rather than grepping it
 and cover the conventions above: the `$/` reference rules, hash pinning,
-least-privilege permissions, composite `shell:` requirements, the
-caller-grants-callee contract, and this table.
+least-privilege permissions, composite `shell:` requirements,
+caller-owned concurrency, the caller-grants-callee contract, and the permissions
+table.
 
 ```sh
 pip install pytest pyyaml

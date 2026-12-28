@@ -122,6 +122,24 @@ class TestReusableWorkflow:
                 f"{self.rel}: job {name!r} has no 'timeout-minutes'"
             )
 
+    def test_concurrency_is_left_to_the_caller(self):
+        """README: reusable workflows never declare `concurrency:`.
+
+        A group set here is invisible to the caller, who can't turn it off,
+        and any input left out of it can make two calls in one run cancel each
+        other (#201).
+        """
+        declared = ["workflow level"] if "concurrency" in self.doc else []
+        declared += [
+            f"job {name!r}"
+            for name, job in (self.doc.get("jobs") or {}).items()
+            if "concurrency" in job
+        ]
+        assert not declared, (
+            f"{self.rel}: declares 'concurrency:' at {', '.join(declared)}; "
+            "concurrency belongs to the caller, so remove it here"
+        )
+
     def test_inputs_are_typed_and_documented(self):
         """README: typed `inputs`/`secrets`, not free-form."""
         block = trigger_block(self.doc).get("workflow_call") or {}
