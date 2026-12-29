@@ -1,14 +1,11 @@
 {
-  "name": "NerdIT .Github",
+  "name": "NerdIT .github",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu26.04",
   "remoteUser": "vscode",
+  "containerUser": "vscode",
   "features": {
-    "ghcr.io/nerdit-tech/devcontainer-features/opencode:0": {},
-    "ghcr.io/nerdit-tech/devcontainer-features/opencode-data:0": {},
-    "ghcr.io/devcontainers/features/github-cli:1": {
-      "version": "latest"
-    },
-    "ghcr.io/guiyomh/features/just:0": {}
-  },
-  "containerUser": "vscode"
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers-extra/features/claude-code:2": {},
+    "ghcr.io/nerdit-tech/devcontainer-features/claude-cache:0": {}
+  }
 }
